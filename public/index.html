@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Telegram-like Messenger</title>
+<style>
+body {
+  margin: 0;
+  font-family: system-ui;
+  background: #0e1621;
+  color: white;
+}
+
+#login, #chat {
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#chat { display: none; }
+
+.panel {
+  width: 420px;
+  height: 90vh;
+  background: #17212b;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.header {
+  padding: 15px;
+  background: #1f2c3a;
+  font-weight: bold;
+}
+
+.messages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.msg {
+  margin-bottom: 8px;
+}
+
+.me { color: #4ea4f6; }
+
+.input {
+  display: flex;
+  padding: 10px;
+  background: #1f2c3a;
+}
+
+input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 20px;
+  border: none;
+}
+button {
+  margin-left: 8px;
+  border-radius: 20px;
+  border: none;
+  padding: 10px 16px;
+  background: #4ea4f6;
+  color: white;
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="panel">
+    <div class="header">Login</div>
+    <div class="input">
+      <input id="name" placeholder="Your name">
+      <button onclick="join()">Join</button>
+    </div>
+  </div>
+</div>
+
+<div id="chat">
+  <div class="panel">
+    <div class="header">Telegram Clone</div>
+    <div class="messages" id="msgs"></div>
+    <div class="input">
+      <input id="text" placeholder="Message">
+      <button onclick="send()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let ws;
+let username;
+
+function join() {
+  username = name.value;
+  ws = new WebSocket(`ws://${location.host}`);
+
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ type: "join", name: username }));
+    login.style.display = "none";
+    chat.style.display = "flex";
+  };
+
+  ws.onmessage = e => {
+    const d = JSON.parse(e.data);
+    const div = document.createElement("div");
+    div.className = "msg";
+
+    if (d.type === "msg") {
+      div.innerHTML = `<b class="${d.from === username ? "me" : ""}">
+        ${d.from}:</b> ${d.text}`;
+    } else {
+      div.innerHTML = `<i>${d.text}</i>`;
+    }
+
+    msgs.appendChild(div);
+    msgs.scrollTop = msgs.scrollHeight;
+  };
+}
+
+function send() {
+  ws.send(JSON.stringify({
+    type: "msg",
+    text: text.value
+  }));
+  text.value = "";
+}
+</script>
+
+</body>
+</html>
